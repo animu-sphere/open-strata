@@ -128,6 +128,21 @@ The older
 and its legacy tags remain only for v0.22.0-v0.22.2 artifact maintenance.
 
 
+## Inspect runtime attribution
+
+Managed builds stage OpenUSD's license and notices and the top-level license
+files found in downloaded dependency sources under `share/licenses/<name>/`.
+Slim exports include this directory. Match the `LicenseRef` values from
+`ost artifact show` against `hasExtractedLicensingInfos` in the SPDX SBOM
+to read the shipped terms. Review missing declarations and any additional
+redistributed content, including Python wheels, before publication.
+
+For Vulkan leaves, Windows producers need a versioned `VULKAN_SDK` directory
+and access to LunarG and GitHub. The publisher follows the SDK's shaderc
+source pins. Ubuntu producers read package versions and copyright files from
+the builder. The manifest records these inputs in `build.sdk_dependencies`,
+separately from the archives downloaded by `build_usd.py`.
+
 ## Retention and runtime-family migrations
 
 Superseded runtime manifests and their reachable archive/evidence blobs remain

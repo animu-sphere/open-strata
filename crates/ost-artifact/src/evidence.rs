@@ -130,6 +130,9 @@ pub fn parse_build_metadata(source: &str) -> Result<serde_json::Value> {
         validate_build_dependencies(dependencies)?;
     }
 
+    if let Some(dependencies) = value.get("sdk_dependencies") {
+        validate_build_dependencies(dependencies)?;
+    }
     Ok(value)
 }
 
@@ -280,21 +283,31 @@ fn spdx_document(manifest: &serde_json::Value) -> Result<serde_json::Value> {
             })
         })
         .collect::<Vec<_>>();
-    let dependency_packages = manifest
-        .pointer("/build/dependencies")
-        .and_then(|value| value.as_array())
+    // Keep SDK inputs distinct from the managed build_usd.py closure,
+    // which is independently checked against the runtime manifest.
+    let dependency_packages = [("dependencies", "Dependency"), ("sdk_dependencies", "SDK")]
         .into_iter()
-        .flatten()
+        .flat_map(|(key, kind)| {
+            manifest["build"][key]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(move |dependency| (kind, dependency))
+        })
         .enumerate()
-        .map(|(index, dependency)| {
+        .map(|(index, (kind, dependency))| {
+            let license = dependency["name"]
+                .as_str()
+                .and_then(|name| manifest["package_licenses"][name].as_str())
+                .unwrap_or("NOASSERTION");
             let mut package = serde_json::json!({
                 "name": dependency["name"],
-                "SPDXID": format!("SPDXRef-Dependency-{index:06}"),
+                "SPDXID": format!("SPDXRef-{kind}-{index:06}"),
                 "versionInfo": dependency["version"],
                 "downloadLocation": dependency["source"]["repository"],
                 "filesAnalyzed": false,
                 "licenseConcluded": "NOASSERTION",
-                "licenseDeclared": "NOASSERTION",
+                "licenseDeclared": license,
                 "copyrightText": "NOASSERTION",
                 "sourceInfo": format!(
                     "revision {}",
@@ -346,7 +359,7 @@ fn spdx_document(manifest: &serde_json::Value) -> Result<serde_json::Value> {
     let mut relationships = relationships;
     relationships.extend(dependency_relationships);
 
-    Ok(serde_json::json!({
+    let mut document = serde_json::json!({
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
@@ -360,7 +373,11 @@ fn spdx_document(manifest: &serde_json::Value) -> Result<serde_json::Value> {
         "packages": packages,
         "files": spdx_files,
         "relationships": relationships,
-    }))
+    });
+    if let Some(extracted) = manifest.get("extracted_licenses") {
+        document["hasExtractedLicensingInfos"] = extracted.clone();
+    }
+    Ok(document)
 }
 
 fn provenance_statement(manifest: &serde_json::Value) -> Result<serde_json::Value> {
@@ -882,6 +899,27 @@ mod tests {
                 }
             }
         })
+    }
+
+    #[test]
+    fn sdk_licenses_are_declared_separately_from_managed_build_dependencies() {
+        let mut input = manifest();
+        input["build"]["sdk_dependencies"] = serde_json::json!([{
+            "name": "shaderc", "version": "abc123",
+            "source": {"repository":"https://github.com/google/shaderc", "revision":"abc123"}
+        }]);
+        input["package_licenses"] = serde_json::json!({"shaderc":"LicenseRef-example"});
+        input["extracted_licenses"] =
+            serde_json::json!([{"licenseId":"LicenseRef-example", "extractedText":"terms"}]);
+        let document = spdx_document(&input).unwrap();
+        assert_eq!(document["packages"][1]["licenseDeclared"], "NOASSERTION");
+        let sdk = &document["packages"][2];
+        assert_eq!(sdk["SPDXID"], "SPDXRef-SDK-000001");
+        assert_eq!(sdk["versionInfo"], "abc123");
+        assert_eq!(
+            sdk["licenseDeclared"],
+            document["hasExtractedLicensingInfos"][0]["licenseId"]
+        );
     }
 
     #[test]

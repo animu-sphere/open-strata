@@ -123,6 +123,9 @@ $results = foreach ($job in $plannedLeaves) {
     }
     $metadataPath = Join-Path $runRoot 'build-metadata.json'
     [IO.File]::WriteAllText($metadataPath, (($metadata | ConvertTo-Json -Depth 8) + [Environment]::NewLine), [Text.UTF8Encoding]::new($false))
+    if ($job.variant -eq 'vulkan') {
+        Invoke-Checked $python @((Join-Path $PSScriptRoot 'stage-vulkan-licenses.py'), $runtimeName.FullName, $metadataPath)
+    }
     $exportText = (& $ost runtime export cy2026 --profile $Profile --dist $dist --build-metadata $metadataPath --slim --jobs $Jobs --json) -join [Environment]::NewLine
     if ($LASTEXITCODE -ne 0) { throw "runtime export failed for $slug" }
     $export = $exportText | ConvertFrom-Json

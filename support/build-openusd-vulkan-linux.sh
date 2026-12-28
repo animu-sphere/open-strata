@@ -98,6 +98,7 @@ python /src/open-strata/support/validate-openusd-vulkan-runtime.py \
   "${runtime_root}" --version "${version}" --platform linux \
   | tee "${output_root}/feature-validation.json"
 
+python /src/open-strata/support/stage-vulkan-licenses.py "${runtime_root}" "${metadata_file}"
 ost runtime export cy2026 \
   --profile usd \
   --dist "${dist_dir}" \
