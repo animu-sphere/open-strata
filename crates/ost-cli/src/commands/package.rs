@@ -133,9 +133,21 @@ pub fn run(args: PackageArgs, fmt: Format) -> Result<()> {
         .arg(stage.as_std_path())
         .current_dir(root.as_std_path());
     r.env.apply(&mut install);
-    let status = install
-        .status()
-        .map_err(|e| Error::io(format!("run {}", cmake.display()), e))?;
+    let status = if fmt.is_json() {
+        let output = install
+            .output()
+            .map_err(|e| Error::io(format!("run {}", cmake.display()), e))?;
+        eprint!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        output.status
+    } else {
+        install
+            .status()
+            .map_err(|e| Error::io(format!("run {}", cmake.display()), e))?
+    };
     if !status.success() {
         std::process::exit(status.code().unwrap_or(1));
     }
