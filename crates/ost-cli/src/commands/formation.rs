@@ -90,7 +90,7 @@ pub fn run(command: FormationCmd, format: Format) -> Result<()> {
 }
 
 fn resolve_command(path: &Utf8Path, format: Format) -> Result<()> {
-    let resolution = resolve_path(path)?;
+    let resolution = resolve_path(path, RuntimeMode::Portable)?;
     let materialized = &resolution.materialized;
     match format {
         Format::Json => output::success(&serde_json::to_value(&materialized.resolved).map_err(
@@ -102,7 +102,7 @@ fn resolve_command(path: &Utf8Path, format: Format) -> Result<()> {
 }
 
 fn inspect_command(path: &Utf8Path, format: Format) -> Result<()> {
-    let resolution = resolve_path(path)?;
+    let resolution = resolve_path(path, RuntimeMode::Portable)?;
     let materialized = &resolution.materialized;
     let absolute_path = &resolution.manifest_path;
     let lock_path = default_lock_path(absolute_path);
@@ -137,7 +137,7 @@ fn inspect_command(path: &Utf8Path, format: Format) -> Result<()> {
 }
 
 fn lock_command(args: &FormationLockArgs, format: Format) -> Result<()> {
-    let resolution = resolve_path(&args.path)?;
+    let resolution = resolve_path(&args.path, RuntimeMode::Portable)?;
     let materialized = &resolution.materialized;
     let absolute_path = &resolution.manifest_path;
     let output_path = args
@@ -174,7 +174,7 @@ fn lock_command(args: &FormationLockArgs, format: Format) -> Result<()> {
 }
 
 fn env_command(args: &FormationEnvArgs, format: Format) -> Result<()> {
-    let mut resolution = resolve_path(&args.path)?;
+    let mut resolution = resolve_path(&args.path, RuntimeMode::Install)?;
     resolution.activate_python();
     let shell = super::devshell::pick_shell(args.shell.as_deref(), ost_core::Host::detect().os)?;
     let env = resolution.materialized.env.resolve_over(&HashMap::new());
@@ -205,7 +205,7 @@ fn env_command(args: &FormationEnvArgs, format: Format) -> Result<()> {
 }
 
 fn doctor_command(path: &Utf8Path, format: Format) -> Result<()> {
-    let mut resolution = resolve_path(path)?;
+    let mut resolution = resolve_path(path, RuntimeMode::Install)?;
     let python = resolution.activate_python();
     let materialized = &resolution.materialized;
     let lock_path = default_lock_path(&resolution.manifest_path);
@@ -396,7 +396,7 @@ fn native_launchable(path: &std::path::Path) -> bool {
 }
 
 fn run_command(args: &FormationRunArgs, format: Format) -> Result<()> {
-    let mut resolution = resolve_path(&args.path)?;
+    let mut resolution = resolve_path(&args.path, RuntimeMode::Install)?;
     let python = resolution.activate_python();
     let materialized = &resolution.materialized;
     let absolute_path = &resolution.manifest_path;
@@ -596,7 +596,12 @@ impl Drop for StagingRoot {
     }
 }
 
-fn resolve_path(path: &Utf8Path) -> Result<ResolvedPath> {
+enum RuntimeMode {
+    Portable,
+    Install,
+}
+
+fn resolve_path(path: &Utf8Path, mode: RuntimeMode) -> Result<ResolvedPath> {
     let absolute_path = absolute_from_current(path)?;
     let declared = FormationManifest::load(&absolute_path)?;
     let host_record = declared
@@ -631,7 +636,8 @@ fn resolve_path(path: &Utf8Path) -> Result<ResolvedPath> {
             ),
         ));
     }
-    let runtime_manifest = embedded_runtime_manifest(&store, &runtime_record)?;
+    let producer = store.producer_manifest(&runtime_record)?;
+    let runtime_manifest = embedded_runtime_manifest(&producer)?;
     if let Some((host, python)) = host_record
         .as_ref()
         .and_then(|host| host.python.as_ref().map(|python| (host, python)))
@@ -654,7 +660,11 @@ fn resolve_path(path: &Utf8Path) -> Result<ResolvedPath> {
             .with_hint("select a runtime artifact built for the host's Python ABI"));
         }
     }
-    let runtime_root = materialize(&store, &runtime_record, &staging_root.join("runtime"))?;
+    let runtime_root = staging_root.join("runtime");
+    let runtime_root = match mode {
+        RuntimeMode::Install => materialize(&store, &runtime_record, &runtime_root)?,
+        RuntimeMode::Portable => runtime_root,
+    };
     let mut components = Vec::new();
     for component in &declared.components {
         let record = checked_record(&store, &component.artifact)?;
@@ -673,15 +683,20 @@ fn resolve_path(path: &Utf8Path) -> Result<ResolvedPath> {
         });
     }
     let runtime_python = runtime_manifest.python.clone();
-    let mut materialized = ost_formation::resolve(
-        &declared,
-        ResolutionInput {
-            runtime_record,
-            runtime_manifest,
-            runtime_root: runtime_root.clone(),
-            components,
-        },
-    )?;
+    let input = ResolutionInput {
+        runtime_record,
+        runtime_manifest,
+        runtime_root: runtime_root.clone(),
+        components,
+    };
+    let mut materialized = match mode {
+        RuntimeMode::Install => ost_formation::resolve(&declared, input)?,
+        RuntimeMode::Portable => ost_formation::resolve_portable(
+            &declared,
+            input,
+            &ost_artifact::manifest_files(&producer)?,
+        )?,
+    };
     if let Some(host) = &host_record {
         append_host_environment(&mut materialized, host);
     }
@@ -768,11 +783,7 @@ fn checked_record(store: &ArtifactStore, digest_ref: &str) -> Result<ArtifactRec
     Ok(record)
 }
 
-fn embedded_runtime_manifest(
-    store: &ArtifactStore,
-    record: &ArtifactRecord,
-) -> Result<RuntimeManifest> {
-    let producer = store.producer_manifest(record)?;
+fn embedded_runtime_manifest(producer: &serde_json::Value) -> Result<RuntimeManifest> {
     let embedded = producer
         .pointer("/provenance/runtime_manifest")
         .ok_or_else(|| {

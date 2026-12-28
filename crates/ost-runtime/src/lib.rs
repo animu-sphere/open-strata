@@ -31,4 +31,6 @@ pub use ost_platform::{
 };
 pub use profile::{Profile, ProfileCatalog, Requires};
 pub use runtime::{python_abi_tag, python_minor, Runtime};
-pub use validate::{has_usd_imaging_sdk, validate, Check, ValidationReport};
+pub use validate::{
+    has_usd_imaging_sdk, has_usd_imaging_sdk_files, validate, Check, ValidationReport,
+};
