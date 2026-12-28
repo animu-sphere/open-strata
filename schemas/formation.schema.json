@@ -33,7 +33,7 @@
         "required": ["id", "kind", "artifact"],
         "properties": {
           "id": { "$ref": "#/$defs/id" },
-          "kind": { "enum": ["plugin", "renderer", "host-addon"] },
+          "kind": { "enum": ["plugin", "renderer", "tool", "host-addon"] },
           "artifact": { "$ref": "#/$defs/digest" }
         }
       }

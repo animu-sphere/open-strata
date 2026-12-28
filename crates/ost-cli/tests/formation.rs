@@ -200,7 +200,7 @@ fn formation_resolves_real_renderer_and_plugin_package_outputs() {
     let runtime = exported["data"]["digest"].as_str().unwrap();
     // A tiny install fixture tests the packaging contract without needing a
     // full OpenUSD SDK or claiming to exercise a renderer implementation.
-    std::fs::write(sb.base.join("CMakeLists.txt"), "cmake_minimum_required(VERSION 3.23)\nproject(toon NONE)\nif(NOT ENABLE_HYDRA)\nmessage(FATAL_ERROR \"intent was lost\")\nendif()\ninstall(FILES plugInfo.json DESTINATION lib/usd/hdToon/resources)\n").unwrap();
+    std::fs::write(sb.base.join("CMakeLists.txt"), "cmake_minimum_required(VERSION 3.23)\nproject(toon NONE)\nif(NOT ENABLE_HYDRA)\nmessage(FATAL_ERROR \"intent was lost\")\nendif()\ninstall(FILES plugInfo.json DESTINATION lib/usd/hdToon/resources)\ninstall(FILES plugInfo.json DESTINATION bin RENAME viewer)\n").unwrap();
     std::fs::write(sb.base.join("plugInfo.json"), "{\"Plugins\": []}").unwrap();
     std::fs::OpenOptions::new().append(true).open(sb.base.join("openstrata.toml")).unwrap().write_all(b"\n[build.intents.hydra]\ncache = { ENABLE_HYDRA = { type = 'BOOL', value = true } }\n").unwrap();
     std::fs::write(sb.base.join("openstrata.renderer.yaml"), "schema: openstrata.renderer/v1alpha1\nrenderer: { name: toon }\ncomposition:\n  backend: vulkan\n  scene_inputs: [headless]\n  units: { core: toon-core }\nrender_products: { required: [color] }\nframe: { contexts: 1, completion: explicit }\nvalidation:\n  gpu_smoke: false\n  validation_messages_are_errors: true\n  assertions: [renderer.install_tree]\n").unwrap();
@@ -279,6 +279,48 @@ fn formation_resolves_real_renderer_and_plugin_package_outputs() {
     let resolved = json(sb.ost(&["--json", "formation", "resolve", "formation.toml"]));
     assert!(resolved.to_string().contains("lib/usd/hdToon/resources"));
     json(sb.ost(&["--json", "formation", "lock", "formation.toml"]));
+    let manifest = sb.base.join("formation.toml");
+    let source = std::fs::read_to_string(&manifest).unwrap();
+    std::fs::write(
+        &manifest,
+        source.replace("kind = 'renderer'", "kind = 'tool'"),
+    )
+    .unwrap();
+    let tool = json(sb.ost(&["--json", "formation", "resolve", "formation.toml"]));
+    assert_eq!(tool["data"]["components"][0]["declared_kind"], "tool");
+    assert!(tool["data"]["environment"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|entry| entry["key"] == "PATH"
+            && entry["paths"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|path| path == "components/toon/bin")));
+    json(sb.ost(&["--json", "formation", "lock", "formation.toml"]));
+    let evidence = json(sb.ost(&[
+        "--json",
+        "formation",
+        "run",
+        "formation.toml",
+        "--",
+        ost_bin(),
+        "--version",
+    ]));
+    assert_eq!(
+        evidence["data"]["run"]["components"][0]["declared_kind"],
+        "tool"
+    );
+    std::fs::write(
+        &manifest,
+        source.replace("kind = 'plugin'", "kind = 'tool'"),
+    )
+    .unwrap();
+    assert!(!sb
+        .ost(&["formation", "resolve", "formation.toml"])
+        .status
+        .success());
     // Changing the declaration cannot package a stale intent completion.
     let project = sb.base.join("openstrata.toml");
     let source = std::fs::read_to_string(&project)

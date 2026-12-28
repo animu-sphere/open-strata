@@ -80,6 +80,7 @@ pub struct HostRef {
 pub enum ComponentKind {
     Plugin,
     Renderer,
+    Tool,
     #[serde(rename = "host-addon")]
     HostAddon,
 }
@@ -89,6 +90,7 @@ impl ComponentKind {
         match self {
             ComponentKind::Plugin => "plugin",
             ComponentKind::Renderer => "renderer",
+            ComponentKind::Tool => "tool",
             ComponentKind::HostAddon => "host-addon",
         }
     }
@@ -556,6 +558,7 @@ fn validate_component_kind(component: &ComponentRef, record: &ArtifactRecord) ->
         ComponentKind::Plugin => {
             matches!(record.kind, ArtifactKind::Plugin | ArtifactKind::Product)
         }
+        ComponentKind::Tool => record.kind == ArtifactKind::Package,
         ComponentKind::Renderer => matches!(
             record.kind,
             ArtifactKind::Plugin | ArtifactKind::Product | ArtifactKind::Package

@@ -39,6 +39,12 @@ args = ["avatar.vrm"]
 The machine-readable contract is
 [`schemas/formation.schema.json`](../../schemas/formation.schema.json).
 
+For an application packaged by `ost package` or a workspace tool member,
+declare `kind = "tool"` and pin its package digest. Set `command.program` to
+the executable name in the package's `bin/` directory. The package goes through
+the same runtime compatibility checks and appears as `tool` in the lock and
+run evidence.
+
 ## 2. Resolve and inspect (no launch)
 
 Turn the declared intent into a resolved, deterministic model without launching
