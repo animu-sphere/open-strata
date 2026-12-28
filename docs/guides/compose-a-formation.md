@@ -83,8 +83,10 @@ transitive bundles embedded inside another component remains in the
 
 Since v0.23.13, materialization lives under
 `$OST_HOME/artifacts/f/<16-character-id>/`, so a deeply nested project or long
-Formation name does not lengthen runtime/plugin paths. Each invocation extracts
-a fresh verified tree. `env` retains its tree for the caller; other commands
+Formation name does not lengthen runtime/plugin paths. `resolve`, `inspect` and `lock`
+verify the archive and use its file list without extracting the runtime.
+Components are still extracted to read their descriptors. `env`, `doctor`
+and `run` also extract a fresh runtime. `env` retains its tree for the caller; other commands
 remove theirs on completion. Retained trees are not trusted caches and may be
 removed when no shell or process uses them. On Windows, choose a short
 `OST_HOME` if the store itself makes paths too long for legacy DLL loaders.

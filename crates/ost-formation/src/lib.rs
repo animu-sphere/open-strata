@@ -333,6 +333,27 @@ pub fn resolve(
     declared: &FormationManifest,
     input: ResolutionInput,
 ) -> Result<MaterializedFormation> {
+    let imaging = ost_runtime::has_usd_imaging_sdk(&input.runtime_root);
+    resolve_inner(declared, input, imaging)
+}
+
+/// Resolve portable lock data without installing the runtime. The caller must
+/// verify the archive file list first. The returned environment cannot launch.
+pub fn resolve_portable(
+    declared: &FormationManifest,
+    input: ResolutionInput,
+    files: &[ost_artifact::ManifestFile],
+) -> Result<MaterializedFormation> {
+    let imaging =
+        ost_runtime::has_usd_imaging_sdk_files(files.iter().map(|file| file.path.as_str()));
+    resolve_inner(declared, input, imaging)
+}
+
+fn resolve_inner(
+    declared: &FormationManifest,
+    input: ResolutionInput,
+    imaging: bool,
+) -> Result<MaterializedFormation> {
     declared.validate()?;
     validate_full_digest("resolved runtime digest", &input.runtime_record.digest)?;
     if input.runtime_record.digest != declared.runtime.artifact {
@@ -417,7 +438,7 @@ pub fn resolve(
     let mut env_vars = runtime_env.vars.clone();
     let mut environment = portable_runtime_environment(host.os);
     let mut runtime_context = runtime_context(&input.runtime_manifest);
-    runtime_context.imaging = ost_runtime::has_usd_imaging_sdk(&input.runtime_root);
+    runtime_context.imaging = imaging;
     let runtime_id = &input.runtime_manifest.id;
     let runtime_digest = &input.runtime_manifest.digest;
     let mut resolved_components = Vec::new();

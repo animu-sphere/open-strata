@@ -581,12 +581,27 @@ args = ["--version"]
     } else {
         "mayapy"
     };
-    std::fs::OpenOptions::new()
-        .append(true)
-        .open(bin.join(interpreter))
-        .unwrap()
-        .write_all(b"changed")
-        .unwrap();
+    // Windows can briefly keep the executable mapped after the host probe
+    // exits. Retry only sharing violations when simulating an in-place update.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    let mut executable = loop {
+        match std::fs::OpenOptions::new()
+            .append(true)
+            .open(bin.join(interpreter))
+        {
+            Ok(file) => break file,
+            Err(error)
+                if cfg!(windows)
+                    && error.raw_os_error() == Some(32)
+                    && std::time::Instant::now() < deadline =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(50))
+            }
+            Err(error) => panic!("cannot update host fixture: {error}"),
+        }
+    };
+    executable.write_all(b"changed").unwrap();
+    drop(executable);
     let drifted = sandbox.ost(&[
         "--json",
         "host",

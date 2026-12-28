@@ -210,27 +210,48 @@ pub fn has_usd_imaging_sdk(prefix: &Utf8Path) -> bool {
             .any(|entry| {
                 let name = entry.file_name();
                 let name = name.to_string_lossy();
-                let library = [
-                    "usdImaging",
-                    "usd_usdImaging",
-                    "libusdImaging",
-                    "libusd_usdImaging",
-                    "usd_ms",
-                    "libusd_ms",
-                ]
-                .iter()
-                .any(|stem| {
-                    name.strip_prefix(stem).is_some_and(|suffix| {
-                        suffix == ".dll"
-                            || suffix == ".lib"
-                            || suffix == ".so"
-                            || suffix == ".dylib"
-                            || suffix.starts_with(".so.")
-                    })
-                });
-                library && entry.path().is_file()
+                is_imaging_library(&name) && entry.path().is_file()
             })
     })
+}
+
+fn is_imaging_library(name: &str) -> bool {
+    [
+        "usdImaging",
+        "usd_usdImaging",
+        "libusdImaging",
+        "libusd_usdImaging",
+        "usd_ms",
+        "libusd_ms",
+    ]
+    .iter()
+    .any(|stem| {
+        name.strip_prefix(stem).is_some_and(|suffix| {
+            suffix == ".dll"
+                || suffix == ".lib"
+                || suffix == ".so"
+                || suffix == ".dylib"
+                || suffix.starts_with(".so.")
+        })
+    })
+}
+
+/// Apply the installed SDK probe to verified runtime archive paths.
+pub fn has_usd_imaging_sdk_files<'a>(paths: impl IntoIterator<Item = &'a str>) -> bool {
+    let mut header = false;
+    let mut library = false;
+    for path in paths {
+        header |= path == "include/pxr/usdImaging/usdImaging/adapterRegistry.h";
+        library |= path.split_once('/').is_some_and(|(dir, name)| {
+            matches!(dir, "lib" | "bin" | "lib64")
+                && !name.contains('/')
+                && is_imaging_library(name)
+        });
+        if header && library {
+            return true;
+        }
+    }
+    false
 }
 
 /// Structural checks that only make sense against a real OpenUSD install
@@ -404,6 +425,18 @@ mod tests {
         let mut dir = Utf8PathBuf::from_path_buf(std::env::temp_dir()).unwrap();
         dir.push(format!("ost-validate-{tag}-{}-{nanos}", std::process::id()));
         dir
+    }
+
+    #[test]
+    fn archive_imaging_probe_requires_direct_library_and_header() {
+        let header = "include/pxr/usdImaging/usdImaging/adapterRegistry.h";
+        assert!(has_usd_imaging_sdk_files([
+            header,
+            "lib/libusd_usdImaging.so.1"
+        ]));
+        assert!(has_usd_imaging_sdk_files(["bin/usd_ms.dll", header]));
+        assert!(!has_usd_imaging_sdk_files([header, "lib/other/usd_ms.dll"]));
+        assert!(!has_usd_imaging_sdk_files(["lib/usd_ms.lib"]));
     }
 
     #[test]
