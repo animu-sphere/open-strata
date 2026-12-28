@@ -1,7 +1,7 @@
 # Current
 
-The v0.23.21 delivery is recorded in the
-[release record](../releases/v0.23.21.md). This page tracks the remaining
+The v0.23.22 delivery is recorded in the
+[release record](../releases/v0.23.22.md). This page tracks the remaining
 acceptance and the next feature work.
 
 ## Post-release evidence

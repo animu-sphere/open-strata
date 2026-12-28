@@ -9,6 +9,7 @@ retained in the [delivery history](../reports/delivery-history.md).
 
 | Version | Record | Theme |
 | --- | --- | --- |
+| v0.23.22 | [v0.23.22.md](v0.23.22.md) | Packaged Formation tools, workspace libraries and runtime attribution |
 | v0.23.21 | [v0.23.21.md](v0.23.21.md) | plugInfo LibraryPath from the CMake target |
 | v0.23.20 | [v0.23.20.md](v0.23.20.md) | Target-specific bundle stages in plugin viewer sessions |
 | v0.23.19 | [v0.23.19.md](v0.23.19.md) | macOS framework Python development artifact resolution |
