@@ -9,10 +9,11 @@ not edit by hand.
 
 ## Overview
 
-- Apache License 2.0 (94)
-- MIT License (8)
-- BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License (4)
-- ISC License (3)
+- Apache License 2.0 (95)
+- MIT License (9)
+- BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License (5)
+- ISC License (4)
+- BSD 2-Clause &quot;Simplified&quot; License (1)
 - Community Data License Agreement Permissive 2.0 (1)
 - Mozilla Public License 2.0 (1)
 - Unicode License v3 (1)
@@ -20,7 +21,7 @@ not edit by hand.
 ## Apache License 2.0
 
 Used by:
-- ureq-proto 0.7.1 — https://github.com/algesten/ureq-proto
+- ureq-proto 0.7.2 — https://github.com/algesten/ureq-proto
 - zeroize 1.9.0 — https://github.com/RustCrypto/utils
 
 ```
@@ -443,9 +444,9 @@ Used by:
 ## Apache License 2.0
 
 Used by:
-- clap 4.6.7 — https://github.com/clap-rs/clap
-- clap_builder 4.6.7 — https://github.com/clap-rs/clap
-- clap_derive 4.6.7 — https://github.com/clap-rs/clap
+- clap 4.6.10 — https://github.com/clap-rs/clap
+- clap_builder 4.6.10 — https://github.com/clap-rs/clap
+- clap_derive 4.6.9 — https://github.com/clap-rs/clap
 
 ```
                                  Apache License
@@ -663,7 +664,7 @@ Used by:
 - anstyle 1.0.14 — https://github.com/rust-cli/anstyle.git
 - clap_lex 1.1.0 — https://github.com/clap-rs/clap
 - colorchoice 1.0.5 — https://github.com/rust-cli/anstyle.git
-- crc32fast 1.5.5 — https://github.com/srijs/rust-crc32fast
+- crc32fast 1.5.6 — https://github.com/srijs/rust-crc32fast
 - is_terminal_polyfill 1.70.2 — https://github.com/polyfill-rs/is_terminal_polyfill
 - once_cell_polyfill 1.70.2 — https://github.com/polyfill-rs/once_cell_polyfill
 - serde_spanned 1.1.1 — https://github.com/toml-rs/toml
@@ -1516,6 +1517,7 @@ Used by:
 - camino 1.2.6 — https://github.com/camino-rs/camino
 - cc 1.2.65 — https://github.com/rust-lang/cc-rs
 - cfg-if 1.0.4 — https://github.com/rust-lang/cfg-if
+- cmake 0.1.58 — https://github.com/rust-lang/cmake-rs
 - equivalent 1.0.2 — https://github.com/indexmap-rs/equivalent
 - errno 0.3.14 — https://github.com/lambda-fairy/rust-errno
 - filetime 0.2.29 — https://github.com/alexcrichton/filetime
@@ -1524,17 +1526,16 @@ Used by:
 - hashbrown 0.17.1 — https://github.com/rust-lang/hashbrown
 - heck 0.5.0 — https://github.com/withoutboats/heck
 - httparse 1.10.1 — https://github.com/seanmonstar/httparse
-- indexmap 2.14.2 — https://github.com/indexmap-rs/indexmap
+- indexmap 2.15.0 — https://github.com/indexmap-rs/indexmap
 - jobserver 0.1.34 — https://github.com/rust-lang/jobserver-rs
 - linux-raw-sys 0.12.1 — https://github.com/sunfishcode/linux-raw-sys
 - log 0.4.33 — https://github.com/rust-lang/log
 - once_cell 1.21.4 — https://github.com/matklad/once_cell
 - percent-encoding 2.3.2 — https://github.com/servo/rust-url/
 - pkg-config 0.3.33 — https://github.com/rust-lang/pkg-config-rs
-- ring 0.17.14 — https://github.com/briansmith/ring
 - rustix 1.1.4 — https://github.com/bytecodealliance/rustix
-- rustls 0.23.46 — https://github.com/rustls/rustls
-- tar 0.4.46 — https://github.com/composefs/tar-rs
+- rustls 0.23.49 — https://github.com/rustls/rustls
+- tar 0.4.47 — https://github.com/composefs/tar-rs
 - xattr 1.6.1 — https://github.com/Stebalien/xattr
 
 ```
@@ -1751,7 +1752,7 @@ Used by:
 - crypto-common 0.2.2 — https://github.com/RustCrypto/traits
 - digest 0.11.3 — https://github.com/RustCrypto/traits
 - hybrid-array 0.4.13 — https://github.com/RustCrypto/hybrid-array
-- sha2 0.11.1 — https://github.com/RustCrypto/hashes
+- sha2 0.11.3 — https://github.com/RustCrypto/hashes
 
 ```
                               Apache License
@@ -1961,7 +1962,6 @@ limitations under the License.
 ## Apache License 2.0
 
 Used by:
-- getrandom 0.2.17 — https://github.com/rust-random/getrandom
 - getrandom 0.3.4 — https://github.com/rust-random/getrandom
 
 ```
@@ -2394,23 +2394,25 @@ Used by:
 - ost-platform 0.23.21
 - ost-plugin 0.23.21
 - ost-runtime 0.23.21
-- anyhow 1.0.104 — https://github.com/dtolnay/anyhow
+- anyhow 1.0.105 — https://github.com/dtolnay/anyhow
+- aws-lc-sys 0.48.0 — https://github.com/aws/aws-lc-rs
 - directories 6.0.0 — https://github.com/soc/directories-rs
 - dirs-sys 0.5.0 — https://github.com/dirs-dev/dirs-sys-rs
+- dunce 1.0.5 — https://gitlab.com/kornelski/dunce
 - itoa 1.0.18 — https://github.com/dtolnay/itoa
 - libc 0.2.186 — https://github.com/rust-lang/libc
 - miniz_oxide 0.9.1 — https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
-- proc-macro2 1.0.106 — https://github.com/dtolnay/proc-macro2
-- quote 1.0.46 — https://github.com/dtolnay/quote
+- proc-macro2 1.0.109 — https://github.com/dtolnay/proc-macro2
+- quote 1.0.47 — https://github.com/dtolnay/quote
 - ryu 1.0.23 — https://github.com/dtolnay/ryu
-- serde 1.0.229 — https://github.com/serde-rs/serde
-- serde_core 1.0.229 — https://github.com/serde-rs/serde
-- serde_derive 1.0.229 — https://github.com/serde-rs/serde
-- serde_json 1.0.154 — https://github.com/serde-rs/json
+- serde 1.0.230 — https://github.com/serde-rs/serde
+- serde_core 1.0.230 — https://github.com/serde-rs/serde
+- serde_derive 1.0.230 — https://github.com/serde-rs/serde
+- serde_json 1.0.157 — https://github.com/serde-rs/json
 - shlex 2.0.1 — https://github.com/comex/rust-shlex
-- syn 3.0.3 — https://github.com/dtolnay/syn
-- thiserror-impl 2.0.21 — https://github.com/dtolnay/thiserror
-- thiserror 2.0.21 — https://github.com/dtolnay/thiserror
+- syn 3.0.10 — https://github.com/dtolnay/syn
+- thiserror-impl 2.0.23 — https://github.com/dtolnay/thiserror
+- thiserror 2.0.23 — https://github.com/dtolnay/thiserror
 - unicode-ident 1.0.24 — https://github.com/dtolnay/unicode-ident
 - utf8-zero 0.8.1 — https://github.com/algesten/utf8-zero
 - utf8parse 0.2.2 — https://github.com/alacritty/vte
@@ -2493,12 +2495,50 @@ limitations under the License.
 
 ```
 
+## BSD 2-Clause &quot;Simplified&quot; License
+
+Used by:
+- zstd-sys 2.2.1+zstd.1.6.0 — https://github.com/gyscos/zstd-rs
+
+```
+The decoders for legacy formats, in zstd/lib/legacy/, include code under the
+2-clause BSD license:
+
+BSD 2-Clause License
+
+Copyright (C) 2013-2016, Yann Collet.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+&quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+```
+
 ## BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License
 
 Used by:
-- zstd-safe 8.2.0 — https://github.com/gyscos/zstd-rs
-- zstd-sys 2.1.2+zstd.1.5.7 — https://github.com/gyscos/zstd-rs
-- zstd 0.14.3 — https://github.com/gyscos/zstd-rs
+- zstd-safe 8.5.0 — https://github.com/gyscos/zstd-rs
+- zstd-sys 2.2.1+zstd.1.6.0 — https://github.com/gyscos/zstd-rs
+- zstd 0.14.6 — https://github.com/gyscos/zstd-rs
 
 ```
 BSD 3-Clause License
@@ -2567,6 +2607,26 @@ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
 LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
+
+```
+
+## BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License
+
+Used by:
+- aws-lc-sys 0.48.0 — https://github.com/aws/aws-lc-rs
+
+```
+Copyright (c) &lt;year&gt; &lt;owner&gt;. 
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ```
 
@@ -2665,28 +2725,6 @@ Used by:
 ## ISC License
 
 Used by:
-- ring 0.17.14 — https://github.com/briansmith/ring
-
-```
-Copyright 2015-2025 Brian Smith.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
-SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
-OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
-CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-```
-
-## ISC License
-
-Used by:
 - rustls-webpki 0.103.16 — https://github.com/rustls/webpki
 
 ```
@@ -2709,6 +2747,24 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
+
+```
+
+## ISC License
+
+Used by:
+- aws-lc-rs 1.20.0 — https://github.com/aws/aws-lc-rs
+- aws-lc-sys 0.48.0 — https://github.com/aws/aws-lc-rs
+
+```
+ISC License:
+
+Copyright (c) 2004-2010 by Internet Systems Consortium, Inc. (&quot;ISC&quot;)
+Copyright (c) 1995-2003 by Internet Software Consortium
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND ISC DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL ISC BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ```
 
@@ -2749,7 +2805,7 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
-- ureq 3.5.1 — https://github.com/algesten/ureq
+- ureq 3.6.0 — https://github.com/algesten/ureq
 
 ```
 MIT License
@@ -2907,6 +2963,37 @@ The MIT License (MIT)
 Copyright (c) 2015 Danny Guo
 Copyright (c) 2016 Titus Wormer &lt;tituswormer@gmail.com&gt;
 Copyright (c) 2018 Akash Kurdekar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
+- aws-lc-sys 0.48.0 — https://github.com/aws/aws-lc-rs
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2015-2020 the fiat-crypto authors (see
+https://github.com/mit-plv/fiat-crypto/blob/master/AUTHORS).
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the &quot;Software&quot;), to deal
