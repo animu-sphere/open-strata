@@ -31,10 +31,10 @@ artifact registry, plugin publishing, artifact-backed runtime pulls (local and
 read/write OCI transport), and GitHub support-matrix generation are in, along with
 a portable CI contract (runner profiles, lanes, digest-pinned hosted source-CI).
 
-The current release is **v0.23.21**. The copied CMake helper derives each
-plugin's `plugInfo.json` `LibraryPath` from its CMake target, and fresh schema
-and resolver scaffolds pass `ost plugin test`. See the
-[release record](docs/releases/v0.23.21.md).
+The current release is **v0.23.22**. Formation can run packaged tools and
+inspect portable runtimes without unpacking them. Generated workspace CI
+builds required libraries before verification, and managed runtime builds
+include upstream license files. See the [release record](docs/releases/v0.23.22.md).
 Formation accepts packaged renderer and
 plugin targets, renderer packages preserve named build intents and installed
 plugin paths, and secondary profiles have separate runtime locks. `usd-imaging` bundles use the resolved
