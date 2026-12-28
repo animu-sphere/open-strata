@@ -834,6 +834,10 @@ fn workspace_steps(matrix: &SupportMatrix) -> String {
         if: ${{{{ matrix.verify != 'build' }}}}
         shell: bash
         run: ost test --target ${{{{ matrix.platform }}}} --profile ${{{{ matrix.profile }}}} ${{{{ matrix.intent_flags }}}}
+      - name: Build required workspace library snapshots
+        if: ${{{{ matrix.verify == 'pyramid' || matrix.verify == 'package' }}}}
+        shell: bash
+        run: ost plugin build-libraries --target ${{{{ matrix.platform }}}} --profile ${{{{ matrix.profile }}}}
       - name: Run the workspace verification pyramid
         if: ${{{{ matrix.verify == 'pyramid' || matrix.verify == 'package' }}}}
         shell: bash
@@ -1872,6 +1876,13 @@ mod tests {
             .any(|r| r.contains("ost plugin test --workspace --graph-only")));
         assert!(runs.iter().any(|r| r.starts_with("ost build --target")));
         assert!(runs.iter().any(|r| r.starts_with("ost test --target")));
+        let pyramid = steps
+            .iter()
+            .position(|step| step["name"] == "Run the workspace verification pyramid")
+            .unwrap();
+        let prepare = &steps[pyramid - 1];
+        assert_eq!(prepare["if"], steps[pyramid]["if"]);
+        assert_eq!(prepare["run"], "ost plugin build-libraries --target ${{ matrix.platform }} --profile ${{ matrix.profile }}");
     }
 
     /// YAML parsing does not type-check expressions. Check the property names
