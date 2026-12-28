@@ -72,6 +72,7 @@ fast. Then run every bundle in dependency order, scoping the pyramid with
 `--up-to <level>` while iterating:
 
 ```sh
+ost plugin build-libraries              # install libraries required by bundles
 ost plugin test --workspace             # full configured pyramid
 ost plugin test --workspace --up-to 1   # graph + cheap levels only
 ```

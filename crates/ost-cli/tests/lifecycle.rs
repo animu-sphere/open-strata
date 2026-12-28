@@ -5433,6 +5433,11 @@ fn plain_library_dependencies_validate_inspect_and_render_build_order() {
         "consumer"
     );
 
+    let plan = sb.ost(&["plugin", "build-libraries", "--dry-run"]);
+    assert!(plan.status.success(), "{}", out_text(&plan));
+    assert!(out_text(&plan).contains("container"));
+    assert!(out_text(&plan).contains("workspace-prefix"));
+
     // Model the per-library install snapshot and leave a different file in the
     // mutable workspace prefix. Packaging must use only the library's own bytes.
     let consumer_target = single_target_dir(&sb.work_file("consumer"));
@@ -5441,29 +5446,46 @@ fn plain_library_dependencies_validate_inspect_and_render_build_order() {
         .join(".strata/targets")
         .join(target_id)
         .join("workspace-library-prefix/bin");
-    std::fs::create_dir_all(&installed_bin).unwrap();
-    std::fs::write(
-        installed_bin.join(format!("container{}", std::env::consts::DLL_SUFFIX)),
-        b"plain library runtime marker",
-    )
-    .unwrap();
-    let installed_config = installed_bin
-        .parent()
-        .unwrap()
-        .join("lib/cmake/container/containerConfig.cmake");
-    std::fs::create_dir_all(installed_config.parent().unwrap()).unwrap();
-    std::fs::write(&installed_config, b"# installed CMake package").unwrap();
-    std::fs::write(
-        installed_bin
+    if ost_core::tools::which("cmake").is_some() && ost_core::tools::which("ninja").is_some() {
+        // Exercise the generated CI step on an empty snapshot directory. NONE
+        // lets this install-only fixture run without a native SDK or compiler.
+        assert!(!installed_bin.exists());
+        std::fs::write(library_root.join("CMakeLists.txt"), format!(
+            "cmake_minimum_required(VERSION 3.23)\nproject(container NONE)\ninstall(FILES container.cpp DESTINATION bin RENAME container{})\ninstall(FILES CMakeLists.txt DESTINATION lib/cmake/container RENAME containerConfig.cmake)\n",
+            std::env::consts::DLL_SUFFIX
+        )).unwrap();
+        let prepared = sb.ost(&["plugin", "build-libraries"]);
+        assert!(prepared.status.success(), "{}", out_text(&prepared));
+        assert!(installed_bin
             .parent()
             .unwrap()
-            .join(".openstrata-installed-files"),
-        format!(
-            "bin/container{}\nlib/cmake/container/containerConfig.cmake\n",
-            std::env::consts::DLL_SUFFIX
-        ),
-    )
-    .unwrap();
+            .join(".openstrata-installed-files")
+            .is_file());
+    } else {
+        std::fs::create_dir_all(&installed_bin).unwrap();
+        std::fs::write(
+            installed_bin.join(format!("container{}", std::env::consts::DLL_SUFFIX)),
+            b"plain library runtime marker",
+        )
+        .unwrap();
+        let installed_config = installed_bin
+            .parent()
+            .unwrap()
+            .join("lib/cmake/container/containerConfig.cmake");
+        std::fs::create_dir_all(installed_config.parent().unwrap()).unwrap();
+        std::fs::write(&installed_config, b"# installed CMake package").unwrap();
+        std::fs::write(
+            installed_bin
+                .parent()
+                .unwrap()
+                .join(".openstrata-installed-files"),
+            format!(
+                "bin/container{}\nlib/cmake/container/containerConfig.cmake\n",
+                std::env::consts::DLL_SUFFIX
+            ),
+        )
+        .unwrap();
+    }
     std::fs::write(installed_bin.join("unrecorded-marker"), b"unrecorded").unwrap();
     let shared_bin = sb
         .work_file(".strata/targets")

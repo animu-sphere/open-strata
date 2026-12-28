@@ -941,6 +941,7 @@ Scaffold, inspect, build, and diagnose OpenUSD plugin bundles
 **Subcommands:**
 
 - [`ost plugin build`](#ost-plugin-build) — Build the plugin's shared library against the resolved runtime
+- [`ost plugin build-libraries`](#ost-plugin-build-libraries) — Build install snapshots for libraries required by workspace bundles
 - [`ost plugin doctor`](#ost-plugin-doctor) — Run staged diagnostics (L0–L1) and write a report
 - [`ost plugin inspect`](#ost-plugin-inspect) — Report a bundle's Level 0 structure
 - [`ost plugin new`](#ost-plugin-new) — Scaffold a new plugin bundle from a template
@@ -976,6 +977,24 @@ Build the plugin's shared library against the resolved runtime
 | `--ninja <NINJA>` | Path to the ninja executable if it is not on PATH |
 | `--profile <PROFILE>` | Profile to build against. Defaults to the enclosing project's |
 | `--target <TARGET>` | Platform target, e.g. `cy2026`. Defaults to the enclosing project's |
+
+#### `ost plugin build-libraries`
+
+Build install snapshots for libraries required by workspace bundles
+
+**Usage:** `ost plugin build-libraries [OPTIONS]`
+
+**Options:**
+
+| Option | Description |
+| --- | --- |
+| `--cc <CC>` | C compiler path (implies `--compiler explicit`) |
+| `--compiler <COMPILER>` | Compiler policy: `host` (default), `runtime`, or `explicit` |
+| `--cxx <CXX>` | C++ compiler path (implies `--compiler explicit`) |
+| `--dry-run` | Show the install plan without building or writing snapshots |
+| `--ninja <NINJA>` | Path to the Ninja executable if it is not on PATH |
+| `--profile <PROFILE>` | Runtime profile to use for all required libraries |
+| `--target <TARGET>` | Platform target. Defaults to the enclosing project's target |
 
 #### `ost plugin doctor`
 

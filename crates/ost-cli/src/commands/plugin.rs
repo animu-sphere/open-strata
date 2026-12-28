@@ -94,6 +94,23 @@ pub enum PluginCmd {
         #[arg(long)]
         expect_version: Option<String>,
     },
+    /// Build install snapshots for libraries required by workspace bundles.
+    BuildLibraries {
+        /// Platform target. Defaults to the enclosing project's target.
+        #[arg(long)]
+        target: Option<String>,
+        /// Runtime profile to use for all required libraries.
+        #[arg(long)]
+        profile: Option<String>,
+        /// Show the install plan without building or writing snapshots.
+        #[arg(long)]
+        dry_run: bool,
+        /// Path to the Ninja executable if it is not on PATH.
+        #[arg(long)]
+        ninja: Option<String>,
+        #[command(flatten)]
+        compiler: CompilerOpts,
+    },
     /// Build the plugin's shared library against the resolved runtime.
     Build {
         /// Path to the bundle directory.
@@ -336,6 +353,13 @@ pub fn run(cmd: PluginCmd, fmt: Format) -> Result<()> {
             bundle,
             expect_version,
         } => inspect(&bundle, expect_version.as_deref(), fmt),
+        PluginCmd::BuildLibraries {
+            target,
+            profile,
+            dry_run,
+            ninja,
+            compiler,
+        } => build_workspace_libraries(target, profile, dry_run, ninja, compiler, fmt),
         PluginCmd::Build {
             bundle,
             target,
@@ -699,6 +723,95 @@ fn doctor(
     finish(&report)
 }
 
+fn prepare_workspace_prefix(root: &Utf8Path, id: &str, dry_run: bool) -> Result<Utf8PathBuf> {
+    let prefix = root
+        .join(STATE_DIR)
+        .join("targets")
+        .join(id)
+        .join("workspace-prefix");
+    if !dry_run {
+        if prefix.as_std_path().exists() {
+            std::fs::remove_dir_all(prefix.as_std_path())
+                .map_err(|e| Error::io(prefix.to_string(), e))?;
+        }
+        std::fs::create_dir_all(prefix.as_std_path())
+            .map_err(|e| Error::io(prefix.to_string(), e))?;
+    }
+
+    Ok(prefix)
+}
+
+fn build_workspace_libraries(
+    target: Option<String>,
+    profile: Option<String>,
+    dry_run: bool,
+    ninja: Option<String>,
+    compiler: CompilerOpts,
+    fmt: Format,
+) -> Result<()> {
+    let (bundles, libraries, _, graph) = load_workspace_graph()?;
+    let invalid = || {
+        Error::coded(
+            "WORKSPACE_DEPENDENCY_GRAPH_INVALID",
+            Category::Validation,
+            "cannot plan library installs from an invalid workspace graph",
+        )
+    };
+    if !graph.passed {
+        return Err(invalid());
+    }
+    let mut seen = BTreeSet::new();
+    let mut order = Vec::new();
+    for bundle in &bundles {
+        for id in graph
+            .library_dependency_order(bundle.manifest.name())
+            .ok_or_else(invalid)?
+        {
+            for member in graph
+                .library_build_order(&id, false)
+                .ok_or_else(invalid)?
+                .into_iter()
+                .chain(std::iter::once(id))
+            {
+                if seen.insert(member.clone()) {
+                    order.push(member);
+                }
+            }
+        }
+    }
+    if !order.is_empty() {
+        let (platform, profile) = selection(target, profile)
+            .ok_or_else(|| Error::usage("pass --target and --profile or run inside a project"))?;
+        let (tgt, _) = build_target(&platform, &profile)?;
+        let root =
+            Utf8PathBuf::from_path_buf(std::env::current_dir().map_err(|e| Error::io(".", e))?)
+                .map_err(|_| Error::config("non-UTF-8 workspace root"))?;
+        let prefix = prepare_workspace_prefix(&root, &tgt.id(), dry_run)?;
+        for id in &order {
+            let library = libraries
+                .iter()
+                .find(|lib| lib.id() == id)
+                .ok_or_else(invalid)?;
+            build_library_one(
+                library,
+                Some(platform.clone()),
+                Some(profile.clone()),
+                dry_run,
+                ninja.clone(),
+                compiler.clone(),
+                &prefix,
+                &[],
+                fmt.is_json(),
+                false,
+            )?;
+        }
+    }
+    if fmt.is_json() {
+        output::success(&serde_json::json!({"libraries": order, "dry_run": dry_run}));
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build(
     bundle_path: &str,
@@ -757,21 +870,7 @@ fn build(
     let (platform, selected_profile) =
         selection_for_capabilities(target.clone(), profile.clone(), &required)?;
     let (tgt, _) = build_target(&platform, &selected_profile)?;
-    let prefix = workspace
-        .root
-        .join(STATE_DIR)
-        .join("targets")
-        .join(tgt.id())
-        .join("workspace-prefix");
-    if !dry_run {
-        if prefix.as_std_path().exists() {
-            std::fs::remove_dir_all(prefix.as_std_path())
-                .map_err(|e| Error::io(prefix.to_string(), e))?;
-        }
-        std::fs::create_dir_all(prefix.as_std_path())
-            .map_err(|e| Error::io(prefix.to_string(), e))?;
-    }
-
+    let prefix = prepare_workspace_prefix(&workspace.root, &tgt.id(), dry_run)?;
     if !fmt.is_json() {
         println!(
             "Workspace composition: {} bundle dependenc{}, {} librar{} -> {}",
