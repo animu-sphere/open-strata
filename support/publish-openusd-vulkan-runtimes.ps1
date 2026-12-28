@@ -377,6 +377,7 @@ function Build-WindowsRuntime {
     New-BuildMetadata $metadataPath $sourceRevision $OpenUsdVersion `
         'windows-x86_64' $OpenStrataRevision
 
+    Invoke-Checked $script:BuildPython @((Join-Path $PSScriptRoot 'stage-vulkan-licenses.py'), $runtimeRoot, $metadataPath)
     $export = Invoke-OstJson @(
         'runtime', 'export', 'cy2026',
         '--profile', 'usd',

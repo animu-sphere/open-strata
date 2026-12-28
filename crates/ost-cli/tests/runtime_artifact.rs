@@ -201,6 +201,47 @@ fn export_revalidates_stale_passed_manifest_before_packing() {
 }
 
 #[test]
+fn slim_export_records_shipped_license_and_notice() {
+    let sb = Sandbox::new("licenses");
+    stdout_json(&sb.ost(&["--json", "runtime", "pull", "cy2026", "--profile", "usd"]));
+    let prefix = sb.promote_mock_to_build();
+    let notices = prefix.join("share/licenses/OpenUSD");
+    std::fs::create_dir_all(&notices).unwrap();
+    std::fs::write(notices.join("LICENSE.txt"), "OpenUSD test license").unwrap();
+    std::fs::write(notices.join("NOTICE.txt"), "OpenUSD test notice").unwrap();
+    let dist = sb.base.join("runtime-export");
+    let exported = stdout_json(&sb.ost(&[
+        "--json",
+        "runtime",
+        "export",
+        "cy2026",
+        "--profile",
+        "usd",
+        "--slim",
+        "--dist",
+        path_str(&dist),
+    ]));
+    let producer: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dist.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(
+        producer["extracted_licenses"][0]["extractedText"],
+        "OpenUSD test license"
+    );
+    assert_eq!(
+        producer["licenses"][0],
+        producer["package_licenses"]["OpenUSD"]
+    );
+    assert!(producer["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|file| file["path"] == "share/licenses/OpenUSD/NOTICE.txt"));
+    let digest = exported["data"]["digest"].as_str().unwrap();
+    let shown = stdout_json(&sb.ost(&["--json", "artifact", "show", digest]));
+    assert_eq!(shown["data"]["artifact"]["licenses"], producer["licenses"]);
+}
+
+#[test]
 fn export_handoff_and_pull_from_artifact_roundtrip() {
     let sb1 = Sandbox::new("export");
     stdout_json(&sb1.ost(&["--json", "runtime", "pull", "cy2026", "--profile", "usd"]));

@@ -2125,6 +2125,15 @@ fn build_from_source(
             r.prefix
         )));
     }
+    let notices = r.prefix.join("share/licenses/OpenUSD");
+    for file in ["LICENSE.txt", "NOTICE.txt"] {
+        let source = src.join(file);
+        if source.is_file() {
+            std::fs::create_dir_all(&notices).map_err(|e| Error::io(notices.to_string(), e))?;
+            std::fs::copy(&source, notices.join(file))
+                .map_err(|e| Error::io(source.to_string(), e))?;
+        }
+    }
     // Stamp the version the freshly built tree actually reports (from its
     // `pxr.h`), not the catalog default — otherwise the manifest records e.g.
     // `25.05.01` for a `26.05` build, `runtime validate` fails with
@@ -3755,13 +3764,78 @@ fn check_current_export_validation(
     )))
 }
 
+/// Only declare licenses for texts actually shipped in this archive. Preserve
+/// custom and composite terms verbatim as SPDX extracted licensing information.
+fn record_runtime_licenses(
+    root: &Utf8Path,
+    packed: &ost_build::PackResult,
+    producer: &mut serde_json::Value,
+) -> Result<()> {
+    let mut declarations = std::collections::BTreeMap::new();
+    let mut extracted = std::collections::BTreeMap::new();
+    for file in &packed.files {
+        let Some((name, filename)) = file
+            .path
+            .strip_prefix("share/licenses/")
+            .and_then(|path| path.split_once('/'))
+        else {
+            continue;
+        };
+        if file.link_target.is_some()
+            || filename.contains('/')
+            || !matches!(
+                Utf8Path::new(filename)
+                    .file_stem()
+                    .unwrap_or("")
+                    .to_ascii_lowercase()
+                    .as_str(),
+                "license" | "licence" | "copying" | "license_1_0"
+            )
+        {
+            continue;
+        }
+        let path = root.join(&file.path);
+        let bytes = std::fs::read(&path).map_err(|e| Error::io(path.to_string(), e))?;
+        if ost_core::digest::sha256_hex(&bytes) != file.sha256 {
+            return Err(Error::validation(format!(
+                "license changed during export: {path}"
+            )));
+        }
+        let Ok(text) = String::from_utf8(bytes) else {
+            continue;
+        };
+        if text.trim().is_empty() {
+            continue;
+        }
+        let label = name.replace(|c: char| !c.is_ascii_alphanumeric() && c != '.', "-");
+        let id = format!("LicenseRef-{label}-{}", &file.sha256[7..23]);
+        extracted.insert(
+            id.clone(),
+            serde_json::json!({"licenseId": id, "extractedText": text}),
+        );
+        declarations
+            .entry(name.to_owned())
+            .or_insert_with(BTreeSet::new)
+            .insert(id);
+    }
+    if !declarations.is_empty() {
+        producer["licenses"] = serde_json::json!(extracted.keys().collect::<Vec<_>>());
+        for (name, terms) in declarations {
+            producer["package_licenses"][name] =
+                serde_json::json!(terms.into_iter().collect::<Vec<_>>().join(" AND "));
+        }
+        producer["extracted_licenses"] =
+            serde_json::json!(extracted.into_values().collect::<Vec<_>>());
+    }
+    Ok(())
+}
+
 /// The producer `manifest.json` for a runtime artifact (`openstrata.runtime`).
 ///
 /// Mirrors the package/plugin producer manifests (same top-level identity +
 /// `files[]`), with the full runtime manifest embedded under
 /// `provenance.runtime_manifest` so a fetch can restore `runtime.json` without
-/// the archive carrying store-specific state. `licenses` stays empty until
-/// runtime content attribution lands (see the roadmap's licensing section).
+/// the archive carrying store-specific state.
 fn runtime_artifact_manifest(
     manifest: &RuntimeManifest,
     archive_name: &str,
@@ -4017,7 +4091,7 @@ fn export(
     // adopted build-tree runtime carries. It prunes excluded top-level entries
     // before walking them, so a build tree symlink or socket cannot veto an SDK
     // artifact that would never include it.
-    let (files, excluded_dirs): (Vec<Utf8PathBuf>, Vec<String>) = if slim {
+    let (mut files, excluded_dirs): (Vec<Utf8PathBuf>, Vec<String>) = if slim {
         let sdk = ost_build::sdk_stage_files(&effective).map_err(map_stage_error)?;
         let files = sdk
             .files
@@ -4038,6 +4112,21 @@ fn export(
             .collect();
         (files, Vec::new())
     };
+    // MaterialX installs its notices at the shared prefix root. Only omit
+    // byte-identical duplicates when their attributed copies are shipped.
+    for filename in ["LICENSE", "THIRD-PARTY.md"] {
+        let original = effective.join(filename);
+        let attributed = effective.join("share/licenses/MaterialX").join(filename);
+        if files.contains(&original)
+            && files.contains(&attributed)
+            && !original.as_std_path().is_symlink()
+            && !attributed.as_std_path().is_symlink()
+            && std::fs::read(&original).map_err(map_stage_error)?
+                == std::fs::read(&attributed).map_err(map_stage_error)?
+        {
+            files.retain(|path| path != &original);
+        }
+    }
     // A slim export drops whole top-level trees. If the SDK's own CMake package
     // config points into one of them, `find_package` succeeds against the
     // shipped artifact and then resolves a path that is not there — a failure
@@ -4200,6 +4289,7 @@ fn export(
             .unwrap_or(0)
     });
     let mut producer = runtime_artifact_manifest(&manifest, &archive_name, &packed, created);
+    record_runtime_licenses(&effective, &packed, &mut producer)?;
     producer["cmake_relocation"] = serde_json::json!({
         "schema": "openstrata.cmake-relocation/v1",
         "python_paths_removed": true,
@@ -4805,6 +4895,17 @@ def DownloadURL(*args, **kwargs):
     dep = globals().get("dep")
     name = getattr(dep, "name", "")
     if name and name != "USD":
+        # DownloadURL returns the actual extracted source directory, including
+        # for cached archives and installers with a custom extraction root.
+        import pathlib, shutil
+        if not all(c.isascii() and (c.isalnum() or c in "-_.+") for c in name) or name in (".", ".."):
+            raise ValueError("invalid dependency directory name: " + name)
+        notices = pathlib.Path(_ost_os.environ["OST_BUILD_USD_DEPENDENCY_CAPTURE"]).parent / "share" / "licenses" / name
+        for source in pathlib.Path(result).iterdir():
+            stem = source.stem.lower()
+            if stem in ("license", "license-md", "licence", "copying", "notice", "third-party", "third_party", "copyright", "license_1_0") and source.is_file() and not source.is_symlink():
+                notices.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, notices / source.name)
         destination = kwargs.get("destFileName")
         if destination is None and len(args) > 5:
             destination = args[5]
@@ -6828,6 +6929,7 @@ except Exception:
 "#,
         )
         .unwrap();
+        std::fs::write(scratch.join("LICENSE.txt"), "test terms").unwrap();
         let status = Command::new(python)
             .args(["-c", BUILD_USD_CAPTURE_RUNNER, script.as_str()])
             .env("OST_BUILD_USD_DEPENDENCY_CAPTURE", capture.as_str())
@@ -6838,6 +6940,10 @@ except Exception:
             .status()
             .unwrap();
         assert!(status.success());
+        assert_eq!(
+            std::fs::read_to_string(scratch.join("share/licenses/oneTBB/LICENSE.txt")).unwrap(),
+            "test terms"
+        );
         let dependencies = read_build_usd_dependencies(&capture).unwrap();
         assert_eq!(dependencies.len(), 1);
         assert_eq!(dependencies[0].name, "oneTBB");
