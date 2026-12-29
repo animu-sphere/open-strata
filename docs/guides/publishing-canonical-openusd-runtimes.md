@@ -27,9 +27,8 @@ The lookdev repository is
 `oci://ghcr.io/animu-sphere/openstrata-runtime-cy2026-lookdev`. Its published
 tags include
 `26.08-gl-linux-x86_64`, `26.08-gl-windows-x86_64`, and
-`26.08-metal-macos-arm64`. The matrix also declares the Vulkan tags
-`26.08-vulkan-linux-x86_64` and `26.08-vulkan-windows-x86_64`; declaring
-them does not publish artifacts. The macOS leaf is published with OCI digest
+`26.08-metal-macos-arm64`. The matrix also declares `26.08-vulkan-linux-x86_64`.
+The macOS leaf is published with OCI digest
 `sha256:0aa6c3b28c3f326b2a439cf1df19b9aa87c8d8d80506b61598b01840cfb6a8b9`
 and artifact digest
 `sha256:f727e7f75d80a596d94b15a8ae94ee641506c75a641953a353ed815a75be7521`.
@@ -37,6 +36,27 @@ It passed viewer imports, physical Metal device and render checks, and an
 anonymous digest-pinned pull into a clean store with SBOM and provenance checks.
 Source and dependency identity come from the managed build, including CY2026
 oneTBB 2022.1.0.
+
+On 2026-12-29, we republished `26.08-vulkan-windows-x86_64` with ost 0.23.22
+and Vulkan SDK 1.4.350.0 for [#319](https://github.com/animu-sphere/open-strata/issues/319).
+The [migration catalogue](../../support/runtime-migrations.json) records the
+retained manifest and its replacement. After revalidation, update both pins.
+
+```yaml
+expected_oci_digest: sha256:bb0a3e632555ad482131527a3f6013a848c12e499e5320ddc92251c3f7935f5f
+runtime_artifact: sha256:6d1516cb06529dbe6de70c84553df5fb06ac2237f89df4ea01b73d26201ac91d
+```
+
+The archive includes usdview, HgiVulkan and the license files for OpenUSD,
+OpenSubdiv, oneTBB, MaterialX, shaderc, glslang, SPIRV-Tools and SPIRV-Headers.
+The last four have source revisions in `build.sdk_dependencies`. Viewer imports,
+Vulkan device detection and a usdrecord render passed. An anonymous pull
+verified the pinned archive, all 13,721 files, the SBOM and provenance.
+
+The Windows build used MSVC 14.40.33807 with the 14.51.36231 x64 library
+directory supplied via `LINK=/LIBPATH:"<path-to-14.51.36231>\lib\x64"`.
+The SDK's shaderc library needs newer C++ standard library symbols.
+
 Build/export work directories are separated by profile. On macOS arm64,
 `-Profile lookdev` selects the Metal leaf by default; other hosts select GL.
 Select `-Variant vulkan` explicitly on a Linux x86_64 or Windows x86_64
