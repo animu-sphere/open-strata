@@ -2382,18 +2382,18 @@ limitations under the License.
 ## Apache License 2.0
 
 Used by:
-- ost-artifact 0.23.22
-- ost-build 0.23.22
-- ost-ci 0.23.22
-- ost-cli 0.23.22 — https://github.com/animu-sphere/open-strata
-- ost-core 0.23.22
-- ost-extension 0.23.22
-- ost-formation 0.23.22 — https://github.com/animu-sphere/open-strata
-- ost-host 0.23.22 — https://github.com/animu-sphere/open-strata
-- ost-manifest 0.23.22
-- ost-platform 0.23.22
-- ost-plugin 0.23.22
-- ost-runtime 0.23.22
+- ost-artifact 0.23.23
+- ost-build 0.23.23
+- ost-ci 0.23.23
+- ost-cli 0.23.23 — https://github.com/animu-sphere/open-strata
+- ost-core 0.23.23
+- ost-extension 0.23.23
+- ost-formation 0.23.23 — https://github.com/animu-sphere/open-strata
+- ost-host 0.23.23 — https://github.com/animu-sphere/open-strata
+- ost-manifest 0.23.23
+- ost-platform 0.23.23
+- ost-plugin 0.23.23
+- ost-runtime 0.23.23
 - anyhow 1.0.105 — https://github.com/dtolnay/anyhow
 - aws-lc-sys 0.48.0 — https://github.com/aws/aws-lc-rs
 - directories 6.0.0 — https://github.com/soc/directories-rs

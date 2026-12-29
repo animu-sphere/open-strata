@@ -1,7 +1,7 @@
 # Current
 
-The v0.23.22 delivery is recorded in the
-[release record](../releases/v0.23.22.md). This page tracks the remaining
+The v0.23.23 delivery is recorded in the
+[release record](../releases/v0.23.23.md). This page tracks the remaining
 acceptance and the next feature work.
 
 ## Post-release evidence
@@ -22,8 +22,8 @@ acceptance and the next feature work.
   published scoped dependency support; verify bundle-free tool artifacts through
   import and a pinned consumer. Adopt regenerated workspace CI and exercise
   reusable source workflows through downstream dispatchers.
-- Publish and validate the planned OpenUSD 26.08 Vulkan lookdev leaves on Linux
-  and Windows, retaining digest pins and physical-device rendering evidence.
+- Publish and validate the OpenUSD 26.08 Vulkan lookdev leaf on Linux,
+  retaining digest pins and physical-device rendering evidence.
 
 - Re-run hydra-merlin's renderer evidence checks with the published strict flag,
   and hydra-toon's Hydra-fed viewport with additional plugin bundles. Retain
