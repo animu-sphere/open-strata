@@ -189,6 +189,7 @@ fn env_command(args: &FormationEnvArgs, format: Format) -> Result<()> {
                 .map(|(name, value)| serde_json::json!({"name": name, "value": value}))
                 .collect::<Vec<_>>(),
             "materialized": resolution.staging.path,
+            "runtime_root": resolution.runtime_root,
         })),
         Format::Human => {
             println!(
@@ -610,8 +611,7 @@ fn resolve_path(path: &Utf8Path, mode: RuntimeMode) -> Result<ResolvedPath> {
         .map(|host| super::host::checked_pinned_host(&host.id, &host.fingerprint))
         .transpose()?;
     let store = ArtifactStore::discover();
-    // Fresh extraction per invocation prevents modified retained `env` trees
-    // from being trusted. The short root is independent of project/name depth.
+    // Components and incomplete runtime extractions stay private to this invocation.
     let nonce = digest::sha256_hex(format!("{}-{}", std::process::id(), now_nanos()).as_bytes());
     let staging_path = store.root().join("f").join(&nonce[7..23]);
     std::fs::create_dir_all(staging_path.parent().unwrap().as_std_path())
@@ -660,9 +660,10 @@ fn resolve_path(path: &Utf8Path, mode: RuntimeMode) -> Result<ResolvedPath> {
             .with_hint("select a runtime artifact built for the host's Python ABI"));
         }
     }
+    let files = ost_artifact::manifest_files(&producer)?;
     let runtime_root = staging_root.join("runtime");
     let runtime_root = match mode {
-        RuntimeMode::Install => materialize(&store, &runtime_record, &runtime_root)?,
+        RuntimeMode::Install => cached_runtime(&store, &runtime_record, &runtime_root, &files)?,
         RuntimeMode::Portable => runtime_root,
     };
     let mut components = Vec::new();
@@ -691,12 +692,15 @@ fn resolve_path(path: &Utf8Path, mode: RuntimeMode) -> Result<ResolvedPath> {
     };
     let mut materialized = match mode {
         RuntimeMode::Install => ost_formation::resolve(&declared, input)?,
-        RuntimeMode::Portable => ost_formation::resolve_portable(
-            &declared,
-            input,
-            &ost_artifact::manifest_files(&producer)?,
-        )?,
+        RuntimeMode::Portable => ost_formation::resolve_portable(&declared, input, &files)?,
     };
+    if matches!(mode, RuntimeMode::Install) {
+        // Python imports must not add bytecode to the shared runtime.
+        materialized.env.vars.push(EnvVar {
+            key: "PYTHONDONTWRITEBYTECODE".into(),
+            op: EnvOp::Set("1".into()),
+        });
+    }
     if let Some(host) = &host_record {
         append_host_environment(&mut materialized, host);
     }
@@ -797,6 +801,81 @@ fn embedded_runtime_manifest(producer: &serde_json::Value) -> Result<RuntimeMani
     })
 }
 
+/// Publish only complete trees. A concurrent first user may win the rename.
+/// Never replace a populated directory another process may still use.
+fn cached_runtime(
+    store: &ArtifactStore,
+    record: &ArtifactRecord,
+    scratch: &Utf8Path,
+    files: &[ost_artifact::ManifestFile],
+) -> Result<Utf8PathBuf> {
+    // The prefix keeps loader paths short and only locates a candidate.
+    // checked_record verified the full pinned archive and its inventory.
+    let root = store
+        .root()
+        .join("f")
+        .join(format!("r-{}", &record.digest_hex()[..24]));
+    match std::fs::symlink_metadata(&root) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            store.extract(&record.digest, scratch)?;
+            match std::fs::rename(scratch, &root) {
+                Ok(()) => return canonical_root(&root),
+                Err(e) if !root.is_dir() => return Err(Error::io(root.to_string(), e)),
+                Err(_) => {}
+            }
+        }
+        Err(e) => return Err(Error::io(root.to_string(), e)),
+        Ok(_) => {}
+    }
+
+    let invalid = || {
+        Error::coded(
+            "FORMATION_RUNTIME_CACHE_INVALID",
+            Category::Validation,
+            format!("cached runtime '{root}' differs from {}", record.digest),
+        )
+        .with_hint("when no process uses it, remove this cache directory and retry")
+    };
+    let paths = ost_build::stage_files(&root).map_err(|_| invalid())?;
+    if paths.len() != files.len() {
+        return Err(invalid());
+    }
+    let expected: HashMap<_, _> = files.iter().map(|f| (f.path.as_str(), f)).collect();
+    let check = |path: &Utf8PathBuf| -> Result<()> {
+        let relative = path.strip_prefix(&root).map_err(|_| invalid())?;
+        #[cfg(windows)]
+        let relative = relative.as_str().replace('\\', "/");
+        #[cfg(not(windows))]
+        let relative = relative.to_string();
+        let file = expected.get(relative.as_str()).ok_or_else(invalid)?;
+        if super::inventory::observed_file(path, relative, file.executable)? != **file {
+            return Err(invalid());
+        }
+        Ok(())
+    };
+    // Spread adjacent large DLLs across workers. Small fixtures need no threads.
+    let workers = std::thread::available_parallelism()
+        .map_or(1, |n| n.get().min(16))
+        .min(paths.len().div_ceil(256));
+    if workers <= 1 {
+        paths.iter().try_for_each(check)?;
+    } else {
+        std::thread::scope(|scope| {
+            let tasks: Vec<_> = (0..workers)
+                .map(|i| {
+                    let mut subset = paths.iter().skip(i).step_by(workers);
+                    scope.spawn(move || subset.try_for_each(check))
+                })
+                .collect();
+            for task in tasks {
+                task.join().expect("runtime verification worker panicked")?;
+            }
+            Ok::<_, Error>(())
+        })?;
+    }
+    canonical_root(&root)
+}
+
 fn materialize(
     store: &ArtifactStore,
     record: &ArtifactRecord,
@@ -813,6 +892,10 @@ fn materialize(
             "Formation materialization path '{root}' is not a directory"
         )));
     }
+    canonical_root(root)
+}
+
+fn canonical_root(root: &Utf8Path) -> Result<Utf8PathBuf> {
     // Bundle::load canonicalizes roots. Use the same identity here so Windows
     // short TEMP aliases (RUNNER~1) and their long names compare as one root.
     let canonical = std::fs::canonicalize(root.as_std_path())

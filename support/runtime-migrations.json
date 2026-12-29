@@ -22,6 +22,18 @@
       "observed_at": "2026-09-26",
       "reason": "Runtime family rebuilt with explicit graphics-variant tags; old digest was already missing before the retention policy.",
       "evidence": "https://github.com/animu-sphere/hydra-merlin/blob/main/docs/reports/ost/13-2026-09-26-v0.23.8-recheck-v0.24.0-asks.md"
+    },
+    {
+      "previous_tag": "oci://ghcr.io/animu-sphere/openstrata-runtime-cy2026-lookdev:26.08-vulkan-windows-x86_64",
+      "previous_reference": "oci://ghcr.io/animu-sphere/openstrata-runtime-cy2026-lookdev@sha256:21cb5fe4c725c9918f6b18fe79b957cfec9d6032e3a40e2e8290ed2dcb70331f",
+      "retention_tag": "oci://ghcr.io/animu-sphere/openstrata-runtime-cy2026-lookdev:retain-sha256-21cb5fe4c725c9918f6b18fe79b957cfec9d6032e3a40e2e8290ed2dcb70331f",
+      "retained_at": "2026-12-29T03:08:48.9938467Z",
+      "retain_until": "2027-06-27T03:08:48.9938467Z",
+      "replacement_tag": "oci://ghcr.io/animu-sphere/openstrata-runtime-cy2026-lookdev:26.08-vulkan-windows-x86_64",
+      "replacement_reference": "oci://ghcr.io/animu-sphere/openstrata-runtime-cy2026-lookdev@sha256:bb0a3e632555ad482131527a3f6013a848c12e499e5320ddc92251c3f7935f5f",
+      "replacement_artifact_digest": "sha256:6d1516cb06529dbe6de70c84553df5fb06ac2237f89df4ea01b73d26201ac91d",
+      "reason": "Rebuild Windows Vulkan lookdev with runtime licenses and Vulkan SDK source revisions (#319).",
+      "state": "published"
     }
   ]
 }

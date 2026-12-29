@@ -85,10 +85,20 @@ Since v0.23.13, materialization lives under
 `$OST_HOME/artifacts/f/<16-character-id>/`, so a deeply nested project or long
 Formation name does not lengthen runtime/plugin paths. `resolve`, `inspect` and `lock`
 verify the archive and use its file list without extracting the runtime.
-Components are still extracted to read their descriptors. `env`, `doctor`
-and `run` also extract a fresh runtime. `env` retains its tree for the caller; other commands
-remove theirs on completion. Retained trees are not trusted caches and may be
-removed when no shell or process uses them. On Windows, choose a short
+Components are still extracted to read their descriptors. `env` retains its
+component tree for the caller. Other commands remove theirs on completion.
+
+`env`, `doctor` and `run` share an unpacked runtime under
+`$OST_HOME/artifacts/f/r-<digest-prefix>/`. The first invocation extracts it.
+Before reuse, each command checks the archive and compares the installed file
+list, contents, symlink targets and Unix execute bits with its manifest.
+Python bytecode writes are disabled in the composed environment.
+`formation env --json` reports the shared path in `runtime_root` and the
+invocation's component staging directory in `materialized`.
+
+If a file changes, disappears or is added, the command refuses the tree.
+Once no shell or process uses it, remove the affected runtime directory and
+retry to extract a clean copy. On Windows, choose a short
 `OST_HOME` if the store itself makes paths too long for legacy DLL loaders.
 
 `env`, `doctor` and `run` select Python the same way runtime validation does:

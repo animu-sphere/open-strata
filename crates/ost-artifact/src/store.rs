@@ -1253,13 +1253,19 @@ pub(crate) fn compare_archive_files(
     expected: &[crate::record::ManifestFile],
 ) -> FileComparison {
     let mut cmp = FileComparison::default();
+    // Formation checks the full archive on every launch. Index paths once
+    // instead of scanning thousands of entries for each manifest row.
+    let mut by_path = std::collections::HashMap::with_capacity(actual.len());
+    for file in actual {
+        by_path.entry(file.path.as_str()).or_insert(file);
+    }
     let mut seen_expected = std::collections::HashSet::new();
     for want in expected {
         if !seen_expected.insert(want.path.as_str()) {
             cmp.mismatched.push(want.path.clone());
             continue;
         }
-        match actual.iter().find(|f| f.path == want.path) {
+        match by_path.get(want.path.as_str()) {
             // A symlink and a regular file whose contents equal the target string
             // hash alike; `link_target` keeps their manifest identities distinct.
             // `executable` is part of the identity too — a runtime tool that lost
@@ -1278,7 +1284,7 @@ pub(crate) fn compare_archive_files(
     }
     let mut seen_actual = std::collections::HashSet::new();
     for f in actual {
-        if !seen_actual.insert(f.path.as_str()) || !expected.iter().any(|w| w.path == f.path) {
+        if !seen_actual.insert(f.path.as_str()) || !seen_expected.contains(f.path.as_str()) {
             cmp.extra.push(f.path.clone());
         }
     }
