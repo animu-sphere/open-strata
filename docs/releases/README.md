@@ -9,6 +9,7 @@ retained in the [delivery history](../reports/delivery-history.md).
 
 | Version | Record | Theme |
 | --- | --- | --- |
+| v0.23.24 | [v0.23.24.md](v0.23.24.md) | Include oneTBB third-party notices in managed runtimes |
 | v0.23.23 | [v0.23.23.md](v0.23.23.md) | Verified Formation runtime reuse and Windows Vulkan lookdev rebuild |
 | v0.23.22 | [v0.23.22.md](v0.23.22.md) | Packaged Formation tools, workspace libraries and runtime attribution |
 | v0.23.21 | [v0.23.21.md](v0.23.21.md) | plugInfo LibraryPath from the CMake target |
