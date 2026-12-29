@@ -4903,7 +4903,7 @@ def DownloadURL(*args, **kwargs):
         notices = pathlib.Path(_ost_os.environ["OST_BUILD_USD_DEPENDENCY_CAPTURE"]).parent / "share" / "licenses" / name
         for source in pathlib.Path(result).iterdir():
             stem = source.stem.lower()
-            if stem in ("license", "license-md", "licence", "copying", "notice", "third-party", "third_party", "copyright", "license_1_0") and source.is_file() and not source.is_symlink():
+            if stem in ("license", "license-md", "licence", "copying", "notice", "third-party", "third-party-programs", "third_party", "copyright", "license_1_0") and source.is_file() and not source.is_symlink():
                 notices.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, notices / source.name)
         destination = kwargs.get("destFileName")
@@ -6930,6 +6930,7 @@ except Exception:
         )
         .unwrap();
         std::fs::write(scratch.join("LICENSE.txt"), "test terms").unwrap();
+        std::fs::write(scratch.join("third-party-programs.txt"), "ITT Notify").unwrap();
         let status = Command::new(python)
             .args(["-c", BUILD_USD_CAPTURE_RUNNER, script.as_str()])
             .env("OST_BUILD_USD_DEPENDENCY_CAPTURE", capture.as_str())
@@ -6943,6 +6944,11 @@ except Exception:
         assert_eq!(
             std::fs::read_to_string(scratch.join("share/licenses/oneTBB/LICENSE.txt")).unwrap(),
             "test terms"
+        );
+        assert_eq!(
+            std::fs::read_to_string(scratch.join("share/licenses/oneTBB/third-party-programs.txt"))
+                .unwrap(),
+            "ITT Notify"
         );
         let dependencies = read_build_usd_dependencies(&capture).unwrap();
         assert_eq!(dependencies.len(), 1);

@@ -31,10 +31,9 @@ artifact registry, plugin publishing, artifact-backed runtime pulls (local and
 read/write OCI transport), and GitHub support-matrix generation are in, along with
 a portable CI contract (runner profiles, lanes, digest-pinned hosted source-CI).
 
-The current release is **v0.23.23**. Formation verifies and reuses unpacked
-runtimes across launches. The rebuilt Windows OpenUSD 26.08 Vulkan lookdev
-runtime includes upstream license files and Vulkan SDK dependency revisions.
-See the [release record](docs/releases/v0.23.23.md).
+The current release is **v0.23.24**. Managed runtime builds now include
+oneTBB’s `third-party-programs.txt` alongside its license when present.
+See the [release record](docs/releases/v0.23.24.md).
 Formation accepts packaged renderer and
 plugin targets, renderer packages preserve named build intents and installed
 plugin paths, and secondary profiles have separate runtime locks. `usd-imaging` bundles use the resolved
