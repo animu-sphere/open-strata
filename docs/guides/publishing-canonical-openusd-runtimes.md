@@ -37,23 +37,28 @@ anonymous digest-pinned pull into a clean store with SBOM and provenance checks.
 Source and dependency identity come from the managed build, including CY2026
 oneTBB 2022.1.0.
 
-On 2026-12-29, we republished `26.08-vulkan-windows-x86_64` with ost 0.23.22
-and Vulkan SDK 1.4.350.0 for [#319](https://github.com/animu-sphere/open-strata/issues/319).
-The [migration catalogue](../../support/runtime-migrations.json) records the
-retained manifest and its replacement. After revalidation, update both pins.
+On 2026-12-29, we repackaged the Windows Vulkan lookdev build from
+[#319](https://github.com/animu-sphere/open-strata/issues/319) with ost 0.23.24
+for [#322](https://github.com/animu-sphere/open-strata/issues/322).
+The only added file is `share/licenses/oneTBB/third-party-programs.txt`,
+taken from the original oneTBB 2022.1.0 source archive after verifying its
+SHA-256. All 13,721 previous files retain their checksums. The
+[migration catalogue](../../support/runtime-migrations.json) records both
+earlier manifests. After revalidation, update both pins for
+`26.08-vulkan-windows-x86_64`.
 
 ```yaml
-expected_oci_digest: sha256:bb0a3e632555ad482131527a3f6013a848c12e499e5320ddc92251c3f7935f5f
-runtime_artifact: sha256:6d1516cb06529dbe6de70c84553df5fb06ac2237f89df4ea01b73d26201ac91d
+expected_oci_digest: sha256:8a0e3845ef291db2ace72b1c2ac5b5865945b6b7a8b10768f813ab3c13d7506c
+runtime_artifact: sha256:a5bf7f2aa5557e7028fbd6e9dee34505d3ebf475d8584ae4ea16a5ea182fafa7
 ```
 
 The archive includes usdview, HgiVulkan and the license files for OpenUSD,
 OpenSubdiv, oneTBB, MaterialX, shaderc, glslang, SPIRV-Tools and SPIRV-Headers.
 The last four have source revisions in `build.sdk_dependencies`. Viewer imports,
 Vulkan device detection and a usdrecord render passed. An anonymous pull
-verified the pinned archive, all 13,721 files, the SBOM and provenance.
+verified the pinned archive, all 13,722 files, the SBOM and provenance.
 
-The Windows build used MSVC 14.40.33807 with the 14.51.36231 x64 library
+The Windows build used Vulkan SDK 1.4.350.0 and MSVC 14.40.33807 with the 14.51.36231 x64 library
 directory supplied via `LINK=/LIBPATH:"<path-to-14.51.36231>\lib\x64"`.
 The SDK's shaderc library needs newer C++ standard library symbols.
 

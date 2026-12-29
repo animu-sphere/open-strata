@@ -209,6 +209,9 @@ fn slim_export_records_shipped_license_and_notice() {
     std::fs::create_dir_all(&notices).unwrap();
     std::fs::write(notices.join("LICENSE.txt"), "OpenUSD test license").unwrap();
     std::fs::write(notices.join("NOTICE.txt"), "OpenUSD test notice").unwrap();
+    let tbb_notice = "share/licenses/oneTBB/third-party-programs.txt";
+    std::fs::create_dir_all(prefix.join("share/licenses/oneTBB")).unwrap();
+    std::fs::write(prefix.join(tbb_notice), "ITT Notify").unwrap();
     let dist = sb.base.join("runtime-export");
     let exported = stdout_json(&sb.ost(&[
         "--json",
@@ -236,6 +239,19 @@ fn slim_export_records_shipped_license_and_notice() {
         .unwrap()
         .iter()
         .any(|file| file["path"] == "share/licenses/OpenUSD/NOTICE.txt"));
+    let sbom: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dist.join("sbom.spdx.json")).unwrap()).unwrap();
+    let entry = sbom["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|file| file["fileName"] == tbb_notice)
+        .unwrap();
+    assert_eq!(entry["checksums"][0]["algorithm"], "SHA256");
+    assert_eq!(
+        entry["checksums"][0]["checksumValue"],
+        &ost_core::digest::sha256_hex(b"ITT Notify")[7..]
+    );
     let digest = exported["data"]["digest"].as_str().unwrap();
     let shown = stdout_json(&sb.ost(&["--json", "artifact", "show", digest]));
     assert_eq!(shown["data"]["artifact"]["licenses"], producer["licenses"]);
