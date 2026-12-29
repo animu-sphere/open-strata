@@ -444,6 +444,16 @@ pub fn sdk_stage_files(stage: &Utf8Path) -> io::Result<SdkStageFiles> {
 /// Recursively collect regular files under `dir`, rejecting any non-regular,
 /// non-directory entry.
 fn collect_files(stage: &Utf8Path, dir: &Utf8Path, out: &mut Vec<Utf8PathBuf>) -> io::Result<()> {
+    // A Windows junction can redirect a whole subtree without being reported
+    // as a symlink. Never traverse one when inventorying an installed runtime.
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if std::fs::symlink_metadata(dir)?.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err(unsupported_entry("directory reparse point", dir));
+        }
+    }
     for entry in std::fs::read_dir(dir.as_std_path())? {
         let entry = entry?;
         let path = Utf8PathBuf::from_path_buf(entry.path())

@@ -412,6 +412,62 @@ args = ["--version"]
     let evidence = PathBuf::from(ran["data"]["evidence"].as_str().unwrap());
     assert!(evidence.is_file());
 
+    let root = PathBuf::from(environment["data"]["runtime_root"].as_str().unwrap());
+    assert!(environment["data"]["env"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v["name"] == "PYTHONDONTWRITEBYTECODE" && v["value"] == "1"));
+    let plugin = root.join("plugin/usd/plugInfo.json");
+    // A fresh extraction would reset this timestamp. Content is still verified.
+    let marker = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    std::fs::File::options()
+        .write(true)
+        .open(&plugin)
+        .unwrap()
+        .set_modified(marker)
+        .unwrap();
+    let again = json(sandbox.ost(&["--json", "formation", "run", path(&formation)]));
+    assert_eq!(again["data"]["run"]["runtime"]["digest"], runtime_digest);
+    assert_eq!(plugin.metadata().unwrap().modified().unwrap(), marker);
+
+    let rejected = |command| {
+        let out = sandbox.ost(&["--json", "formation", command, path(&formation)]);
+        assert!(!out.status.success());
+        let message = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(
+            message.contains("FORMATION_RUNTIME_CACHE_INVALID"),
+            "{message}"
+        );
+    };
+    std::fs::write(&plugin, "[]").unwrap();
+    rejected("run");
+    std::fs::remove_file(&plugin).unwrap();
+    rejected("doctor");
+    std::fs::write(&plugin, "{}").unwrap();
+    let extra = root.join("bin/unexpected");
+    std::fs::write(&extra, "").unwrap();
+    rejected("env");
+    std::fs::remove_file(extra).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let tool = root.join("bin/usdcat");
+        let original = tool.metadata().unwrap().permissions();
+        std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o644)).unwrap();
+        rejected("run");
+        std::fs::set_permissions(&tool, original).unwrap();
+        std::fs::remove_file(&plugin).unwrap();
+        symlink("{}", &plugin).unwrap();
+        rejected("doctor");
+        std::fs::remove_file(&plugin).unwrap();
+        std::fs::write(&plugin, "{}").unwrap();
+    }
+
     // A host is pinned into the same Formation lock and launched through the
     // same environment/evidence path. The fixture executable is a copy of ost:
     // its --version is safe to invoke without a DCC installation or license.
@@ -685,7 +741,8 @@ fn python_entrypoints_and_deep_projects_use_the_same_launch_contract() {
     let root = PathBuf::from(environment["data"]["materialized"].as_str().unwrap());
     assert!(root.starts_with(sandbox.home.join("artifacts/f")));
     assert_eq!(root.file_name().unwrap().len(), 16);
-    assert!(root.join("runtime").join(plugin).is_file());
+    let runtime = PathBuf::from(environment["data"]["runtime_root"].as_str().unwrap());
+    assert!(runtime.join(plugin).is_file());
     let env_path = environment["data"]["env"]
         .as_array()
         .unwrap()
@@ -710,14 +767,13 @@ fn python_entrypoints_and_deep_projects_use_the_same_launch_contract() {
         if args.len() == 4 {
             assert_eq!(child["args"], serde_json::json!(["argument with spaces"]));
         }
-        // Each run owns a fresh tree and removes it without invalidating `env`.
-        assert!(!Path::new(run["script"].as_str().unwrap()).exists());
+        assert_eq!(
+            Path::new(run["script"].as_str().unwrap()),
+            runtime.join("bin/testusdview")
+        );
         assert!(root.is_dir());
     }
     assert_eq!(std::fs::read(project.join("formation.lock")).unwrap(), lock);
-    // A retained tree is not a trusted cache; doctor/run must extract anew.
-    std::fs::write(root.join("runtime/bin/testusdview"), "broken retained tree").unwrap();
-    json(sandbox.ost(&["--json", "formation", "run", path(&formation)]));
     // Runtime export rejects non-executable bin entries on Unix, so exercise
     // command rejection with an explicit project-local file instead.
     let non_executable = project.join("not-executable");

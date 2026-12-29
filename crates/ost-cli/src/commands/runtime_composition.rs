@@ -2,12 +2,13 @@
 //! Locked composition lifecycle. Reuse the artifact transport, safe extraction,
 //! packaging and Formation resolver; no second dependency solver or loader model.
 
+use super::inventory::observed_file;
 use crate::output::{self, Format};
 use camino::{Utf8Path, Utf8PathBuf};
 use ost_artifact::{
-    ArtifactRecord, ArtifactSource, ArtifactStore, ArtifactTransport, ManifestFile, RemoteReference,
+    ArtifactRecord, ArtifactSource, ArtifactStore, ArtifactTransport, RemoteReference,
 };
-use ost_core::{digest, Error, Result};
+use ost_core::{Error, Result};
 use ost_formation::{
     canonical_json_digest, composition_error, resolve_runtime_composition, CompositionInput,
     CompositionInventoryEntry, ConsumerComponentIdentity, ConsumerPackageKind,
@@ -1711,48 +1712,6 @@ fn validation_report(lock: &RuntimeCompositionLock) -> Value {
             .push(json!({"name": "sdk-layout-and-activation", "status": "passed"}));
     }
     report
-}
-
-fn observed_file(
-    path: &Utf8Path,
-    relative: String,
-    expected_executable: bool,
-) -> Result<ManifestFile> {
-    let metadata = fs::symlink_metadata(path).map_err(|e| Error::io(path.to_string(), e))?;
-    let (sha256, size, link_target) = if metadata.file_type().is_symlink() {
-        let target = fs::read_link(path).map_err(|e| Error::io(path.to_string(), e))?;
-        let target = target
-            .to_str()
-            .ok_or_else(|| composition_error("COMPOSITION_INVENTORY_INVALID", "non-UTF8 symlink"))?
-            .to_owned();
-        (
-            digest::sha256_hex(target.as_bytes()),
-            target.len() as u64,
-            Some(target),
-        )
-    } else {
-        let mut file = fs::File::open(path).map_err(|e| Error::io(path.to_string(), e))?;
-        let (digest, size) =
-            digest::sha256_hex_reader(&mut file).map_err(|e| Error::io(path.to_string(), e))?;
-        (digest, size, None)
-    };
-    // NTFS does not retain the Unix executable bit; archive verification has
-    // already checked it, and exports restore it from the locked file contract.
-    #[cfg(not(unix))]
-    let executable = expected_executable;
-    #[cfg(unix)]
-    let executable = {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = expected_executable;
-        link_target.is_none() && metadata.permissions().mode() & 0o111 != 0
-    };
-    Ok(ManifestFile {
-        path: relative,
-        sha256,
-        size,
-        link_target,
-        executable,
-    })
 }
 
 fn verify_prefix(root: &Utf8Path) -> Result<RuntimeCompositionLock> {

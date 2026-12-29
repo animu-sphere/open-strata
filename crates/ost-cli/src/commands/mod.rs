@@ -15,6 +15,7 @@ pub mod formation;
 pub mod host;
 pub mod init;
 pub mod internal;
+mod inventory;
 pub mod library;
 pub mod lock;
 pub mod package;
